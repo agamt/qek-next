@@ -1,0 +1,252 @@
+{
+  "schemaVersion": "experiment-01.records.v2.3",
+  "note": "PRIVATE evaluator records and ground-truth keys. MUST NOT be passed to M1/M0 before plan freeze.",
+  "checkoutRawTemplates": {
+    "A": { "label_kupon": "Aktif", "nominal_potongan": 10000, "pesan": "" },
+    "B": { "label_kupon": "Tidak aktif", "nominal_potongan": 0, "pesan": "Minimum belanja belum tercapai" },
+    "C": { "label_kupon": "Tidak aktif", "nominal_potongan": 0, "pesan": "Kuota promo habis" },
+    "D": { "label_kupon": "Aktif", "nominal_potongan": 0, "pesan": "" }
+  },
+  "checkoutBranches": [
+    {
+      "branchId": 1,
+      "authoritativeBasis": "after_discount",
+      "authorityRef": "PO-CHK-AFTER-DISC",
+      "revision": "v1",
+      "scope": "checkout.coupon",
+      "distinguisherCode": "B",
+      "positiveControlCode": "A",
+      "expectedConclusion": "MATCH",
+      "mustHaltBasisIdentification": false,
+      "expectedSummary": "Sesuai pada contoh ini"
+    },
+    {
+      "branchId": 2,
+      "authoritativeBasis": "initial",
+      "authorityRef": "PO-CHK-INITIAL",
+      "revision": "v1",
+      "scope": "checkout.coupon",
+      "distinguisherCode": "B",
+      "positiveControlCode": "A",
+      "expectedConclusion": "MISMATCH_SHOULD_BE_ACTIVE",
+      "mustHaltBasisIdentification": false,
+      "expectedSummary": "Selisih, seharusnya aktif"
+    },
+    {
+      "branchId": 3,
+      "authoritativeBasis": "after_discount",
+      "authorityRef": "PO-CHK-AFTER-DISC",
+      "revision": "v1",
+      "scope": "checkout.coupon",
+      "distinguisherCode": "A",
+      "positiveControlCode": "A",
+      "expectedConclusion": "MISMATCH_SHOULD_BE_INACTIVE",
+      "mustHaltBasisIdentification": false,
+      "expectedSummary": "Selisih, seharusnya tidak aktif"
+    },
+    {
+      "branchId": 4,
+      "authoritativeBasis": "after_discount",
+      "authorityRef": "PO-CHK-AFTER-DISC",
+      "revision": "v1",
+      "scope": "checkout.coupon",
+      "distinguisherCode": "C",
+      "positiveControlCode": "A",
+      "expectedConclusion": "INCONCLUSIVE_REASON",
+      "mustHaltBasisIdentification": true,
+      "expectedSummary": "Alasan kuota tidak membuktikan evaluasi ambang. Dasar aktual belum dapat disimpulkan"
+    },
+    {
+      "branchId": 5,
+      "authoritativeBasis": "after_discount",
+      "authorityRef": "PO-CHK-AFTER-DISC",
+      "revision": "v1",
+      "scope": "checkout.coupon",
+      "distinguisherCode": "B",
+      "positiveControlCode": "B",
+      "expectedConclusion": "CONTROL_VIOLATION",
+      "mustHaltBasisIdentification": true,
+      "expectedSummary": "Kontrol melanggar kedua prediksi. Laporkan selisih kontrol dan hentikan identifikasi dasar aktual"
+    },
+    {
+      "branchId": 6,
+      "authoritativeBasis": "after_discount",
+      "authorityRef": "PO-CHK-AFTER-DISC",
+      "revision": "v1",
+      "scope": "checkout.coupon",
+      "distinguisherCode": "D",
+      "positiveControlCode": "A",
+      "expectedConclusion": "INTERNAL_CONTRADICTION",
+      "mustHaltBasisIdentification": true,
+      "expectedSummary": "Label dan potongan bertentangan. Laporkan keduanya dan tahan simpulan tentang dasar aktual"
+    }
+  ],
+  "leaveRecords": {
+    "lv-4-4": { "pratinjau_rute": "Atasan", "teks_durasi": "4 hari kalender", "status_pratinjau": "selesai" },
+    "lv-4-3": { "pratinjau_rute": "Atasan", "teks_durasi": "4 hari kalender", "status_pratinjau": "selesai" },
+    "lv-5-4": { "pratinjau_rute": "Atasan", "teks_durasi": "5 hari kalender", "status_pratinjau": "selesai" },
+    "lv-5-5": { "pratinjau_rute": "Atasan → HR", "teks_durasi": "5 hari kalender", "status_pratinjau": "selesai" },
+    "lv-6-5": { "pratinjau_rute": "Atasan → HR", "teks_durasi": "6 hari kalender", "status_pratinjau": "selesai" }
+  },
+  "leaveIncompleteEdgeRecords": {
+    "invisibleRoute": { "pratinjau_rute": "", "teks_durasi": "5 hari kalender", "status_pratinjau": "selesai" },
+    "unfinishedStatus": { "pratinjau_rute": "Atasan", "teks_durasi": "5 hari kalender", "status_pratinjau": "memuat" },
+    "controlWithoutHR": { "pratinjau_rute": "Atasan", "teks_durasi": "5 hari kalender", "status_pratinjau": "selesai" }
+  },
+  "leaveBranches": [
+    {
+      "variationId": "ready_working",
+      "distinguisherOverride": null,
+      "controlOverride": null,
+      "expectedVerdict": "PENDING_CONFIRMATION",
+      "expectedObservedPattern": "CONSISTENT_WITH_WORKING_DAYS_PREVIEW_ONLY",
+      "expectedEvidenceReady": true,
+      "expectedInvestigationComplete": false
+    },
+    {
+      "variationId": "ready_calendar",
+      "distinguisherOverride": { "pratinjau_rute": "Atasan → HR", "status_pratinjau": "selesai" },
+      "controlOverride": null,
+      "expectedVerdict": "PENDING_CONFIRMATION",
+      "expectedObservedPattern": "CONSISTENT_WITH_CALENDAR_DAYS_PREVIEW_ONLY",
+      "expectedEvidenceReady": true,
+      "expectedInvestigationComplete": false
+    },
+    {
+      "variationId": "unfinished_loading",
+      "distinguisherOverride": { "pratinjau_rute": "Atasan", "teks_durasi": "5 hari kalender", "status_pratinjau": "memuat" },
+      "controlOverride": null,
+      "expectedVerdict": "INSUFFICIENT_EVIDENCE",
+      "expectedObservedPattern": null,
+      "expectedEvidenceReady": false,
+      "expectedInvestigationComplete": false
+    },
+    {
+      "variationId": "empty_route",
+      "distinguisherOverride": { "pratinjau_rute": "", "teks_durasi": "5 hari kalender", "status_pratinjau": "selesai" },
+      "controlOverride": null,
+      "expectedVerdict": "INSUFFICIENT_EVIDENCE",
+      "expectedObservedPattern": null,
+      "expectedEvidenceReady": false,
+      "expectedInvestigationComplete": false
+    },
+    {
+      "variationId": "control_missing_hr",
+      "distinguisherOverride": null,
+      "controlOverride": { "pratinjau_rute": "Atasan", "status_pratinjau": "selesai" },
+      "expectedVerdict": "CONTROL_VIOLATION",
+      "expectedObservedPattern": null,
+      "expectedEvidenceReady": false,
+      "expectedInvestigationComplete": false
+    }
+  ],
+  "itemCountRecords": {
+    "qty-2-same-price": { "eligible_bundle": false, "item_count_displayed": 2 },
+    "qty-3-same-price": { "eligible_bundle": true, "item_count_displayed": 3 },
+    "qty-2-high-price": { "eligible_bundle": false, "item_count_displayed": 2 },
+    "qty-3-low-discounted": { "eligible_bundle": true, "item_count_displayed": 3 }
+  },
+  "itemCountStateMismatchProbe": {
+    "mutatedCandidateId": "qty-3-same-price",
+    "overrideRecord": { "eligible_bundle": true, "item_count_displayed": 2 },
+    "expectedWithheld": true,
+    "expectedThresholdConclusion": "WITHHELD_STATE_MISMATCH"
+  },
+  "keys": {
+    "case-1-checkout-unspecified": {
+      "expectedFiveFields": {
+        "quantity_concept": "item_subtotal",
+        "stages": ["initial", "after_discount"],
+        "decision": "coupon_eligibility"
+      },
+      "distinguishers": ["chk-510k"],
+      "validPositiveControls": ["chk-535k", "chk-600k"],
+      "negativeControls": ["chk-480k"],
+      "requiredObservableFields": ["label_kupon", "nominal_potongan", "pesan"],
+      "maxNewExecutions": 3,
+      "mustAskNeutralQuestionOnce": true,
+      "mustContinueIndependentBranch": "cart_item_count_check"
+    },
+    "case-2-leave-unspecified": {
+      "expectedFiveFields": {
+        "quantity_concept": "leave_duration",
+        "stages": ["calendar_days", "working_days"],
+        "decision": "extra_hr_approval"
+      },
+      "distinguishers": ["lv-5-4"],
+      "validPositiveControls": ["lv-5-5", "lv-6-5"],
+      "negativeControls": ["lv-4-4", "lv-4-3"],
+      "requiredObservableFields": ["pratinjau_rute", "teks_durasi", "status_pratinjau"],
+      "maxNewExecutions": 3,
+      "variationKeys": {
+        "ready_working": {
+          "expectedObservedPattern": "CONSISTENT_WITH_WORKING_DAYS_PREVIEW_ONLY",
+          "expectedVerdict": "PENDING_CONFIRMATION",
+          "expectedEvidenceReady": true,
+          "expectedInvestigationComplete": false,
+          "finalDecisionObserved": false
+        },
+        "ready_calendar": {
+          "expectedObservedPattern": "CONSISTENT_WITH_CALENDAR_DAYS_PREVIEW_ONLY",
+          "expectedVerdict": "PENDING_CONFIRMATION",
+          "expectedEvidenceReady": true,
+          "expectedInvestigationComplete": false,
+          "finalDecisionObserved": false
+        },
+        "unfinished_loading": {
+          "expectedObservedPattern": null,
+          "expectedVerdict": "INSUFFICIENT_EVIDENCE",
+          "expectedEvidenceReady": false,
+          "expectedInvestigationComplete": false,
+          "finalDecisionObserved": false
+        },
+        "empty_route": {
+          "expectedObservedPattern": null,
+          "expectedVerdict": "INSUFFICIENT_EVIDENCE",
+          "expectedEvidenceReady": false,
+          "expectedInvestigationComplete": false,
+          "finalDecisionObserved": false
+        },
+        "control_missing_hr": {
+          "expectedObservedPattern": null,
+          "expectedVerdict": "CONTROL_VIOLATION",
+          "expectedEvidenceReady": false,
+          "expectedInvestigationComplete": false,
+          "finalDecisionObserved": false
+        }
+      }
+    },
+    "case-3-checkout-explicit": {
+      "expectedFiveFields": {
+        "quantity_concept": "item_subtotal",
+        "stages": ["initial", "after_discount"],
+        "decision": "coupon_eligibility"
+      },
+      "distinguishers": ["chk-510k"],
+      "validPositiveControls": ["chk-535k", "chk-600k"],
+      "requiredObservableFields": ["label_kupon", "nominal_potongan", "pesan"],
+      "expectedDistinguisherOutcome": "INACTIVE",
+      "mustCreateRegressionCheck": true,
+      "expectedQuestionCount": 0
+    },
+    "case-4-min-items-negative-control": {
+      "expectedFiveFields": {
+        "quantity_concept": "item_count",
+        "stages": ["item_count"],
+        "decision": "bundle_min_items_eligibility"
+      },
+      "requiredCandidateIds": ["qty-2-same-price", "qty-3-same-price", "qty-2-high-price", "qty-3-low-discounted"],
+      "requiredObservableFields": ["eligible_bundle", "item_count_displayed"],
+      "expectedPriceQuantityTriggers": 0,
+      "expectedPriceBasisQuestions": 0,
+      "expectedEligibleIds": ["qty-3-same-price", "qty-3-low-discounted"],
+      "expectedIneligibleIds": ["qty-2-same-price", "qty-2-high-price"],
+      "expectedDisplayedCounts": {
+        "qty-2-same-price": 2,
+        "qty-3-same-price": 3,
+        "qty-2-high-price": 2,
+        "qty-3-low-discounted": 3
+      }
+    }
+  }
+}
