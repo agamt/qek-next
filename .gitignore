@@ -7,3 +7,10 @@ reports/
 test-results/
 *.tmp
 node_modules/
+
+# Local research, session handoffs and agent coordination
+/docs/design/
+/pilot/
+/BOARD.md
+/CONTEXT.md
+[Hh][Aa][Nn][Dd][Oo][Ff][Ff]*.[Mm][Dd]

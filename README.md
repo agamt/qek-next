@@ -1,8 +1,6 @@
 # QEK Next · QA Agent Kit (v0.3.0)
 
-QEK Next explores an agentic QA assistant that remains useful with a basic AI model. The kit provides QA methods and deterministic tools for planning, evidence checks, and test pattern generation. A tester reviews business decisions, unexplored cases, and final release judgments. The 75% basic-model goal is a research target, not a measured result.
-
-The current code includes the [Stage 0 test pattern pilot](pilot/test-patterns-g0/README.md). It generates and audits synthetic checkout and leave scenarios using presence, equivalence partitions, boundary values, decision tables with concrete boundary witnesses, and state transitions. Its offline tests assess the pilot itself. They do not establish application behavior or AI performance. Equation and concurrency patterns, instruction compression, and the broader agent workflow are design topics in [the design notes](docs/design/README.md).
+QEK Next explores an agentic QA assistant that remains useful with a basic AI model. The kit provides QA methods and deterministic tools for test planning and evidence checks. A tester reviews business decisions, unexplored cases, and final release judgments. The 75% basic-model goal is a research target, not a measured result.
 
 **Would you ship if every test was skipped?**
 
@@ -41,7 +39,7 @@ test-results/
 capture-output/
 ```
 
-1. Place `core/`, `scripts/`, `templates/`, `wrappers/`, and `.gitignore` inside a `qa-agent-kit/` folder at your project root so the commands below match your layout (skip `pilot/` and any internal `.git` folder):
+1. Place `core/`, `scripts/`, `templates/`, `wrappers/`, and `.gitignore` inside a `qa-agent-kit/` folder at your project root so the commands below match your layout:
    ```text
    your-project/
    ├── qa-agent-kit/
@@ -167,10 +165,6 @@ Keep `adapter/project-*.md` (Zero-PII/Zero-Secret) tracked in Git as the team & 
 - `wrappers/antigravity/skills/qa-planning-and-audit/SKILL.md` — On-demand wrapper for `core/04..07`.
 - `wrappers/antigravity/skills/clear-docs-and-code-explainer/SKILL.md` — On-demand wrapper for `templates/optional-skills/clear-docs-and-code-explainer.md`.
 - `wrappers/antigravity/skills/qa-grill/SKILL.md` — On-demand read-only wrapper for `core/09` (`/qa-grill` Mode 1 & Mode 2).
-
-### Experimental · Test Patterns Gate 0
-
-The [offline pilot](pilot/test-patterns-g0/README.md) generates test candidates from two local fixtures and checks declared scenario assertions against those candidates. Skip `pilot/` when copying the kit into a target project — it is standalone and not part of the standard workflow. Cross-model consistency is still untested.
 
 ---
 

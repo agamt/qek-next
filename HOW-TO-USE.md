@@ -14,13 +14,13 @@ Pilih tujuan Anda di tabel berikut dan langsung buka babnya — Anda tidak perlu
 | Merencanakan pengujian atau menulis tes baru | [4. Rencanakan risiko dan tulis tes baru](#4-rencanakan-risiko-dan-tulis-tes-baru) | Kontrak skenario 1-to-1, pertanyaan bisnis terbuka, dan tes terverifikasi. |
 | Memeriksa apakah skenario dan tes sudah memadai | [5. Tinjau skenario dan hasil tes](#5-tinjau-skenario-dan-hasil-tes) | Temuan celah atau *false green* beserta cara memeriksanya. |
 
-Lihat [lampiran](#lampiran-referensi-teknis-dan-aturan-tim) untuk peta folder, daftar skrip, eksperimen Gate 0, panduan model `M0–M3`, standar CI, dan kamus istilah.
+Lihat [lampiran](#lampiran-referensi-teknis-dan-aturan-tim) untuk peta folder, daftar skrip, panduan model `M0–M3`, standar CI, dan kamus istilah.
 
 ---
 
 ## 1. Periksa kesiapan proyek (Pertama kali)
 
-**Siapkan** workspace proyek target dan salinan folder kit (`core/`, `scripts/`, `templates/`, `wrappers/`, dan `.gitignore`). **Lewati folder `pilot/`** dan folder `.git` internal saat menyalin kit ke proyek baru.
+**Siapkan** workspace proyek target dan salinan folder kit (`core/`, `scripts/`, `templates/`, `wrappers/`, dan `.gitignore`).
 
 Letakkan folder kit di dalam subfolder `qa-agent-kit/` pada root proyek Anda agar seluruh perintah di panduan ini langsung cocok:
 
@@ -201,11 +201,10 @@ Kedua mode `/qa-grill` hanya meninjau. Jika Anda memilih perbaikan, minta agen m
 | `templates/` | Template starter untuk `adapter/project-*.md`, `scenario-spec.md`, `test-completion-report.md`, `optional-skills/`, plus `templates/adapters/` (mis. `playwright.md`) | **Portabel** |
 | `scripts/` | Skrip Node.js tanpa dependensi eksternal (`qa-snapshot`, `parse-playwright-json`, `render-uat-html`, `run-qa-checks`, `ui-scout`, `sync-wrappers`, + `__tests__/`) | **Portabel** |
 | `wrappers/antigravity/` | Rule dan skill tipis (*SSOT*) yang disinkronkan ke `.agents/` | **Portabel** |
-| `pilot/test-patterns-g0/` | Pilot offline generator kandidat uji & auditor assertion berbasis fixture lokal | **Eksperimen / Opsional (tidak perlu disalin ke project)** |
 
 ---
 
-### Lampiran B — Referensi Cepat Skrip & Eksperimen Gate 0
+### Lampiran B — Referensi Cepat Skrip
 
 > *Catatan: Semua perintah di tabel berikut dijalankan dari root proyek yang memuat folder `qa-agent-kit/`. Untuk membuka browser dengan `ui-scout.mjs`, pasang Playwright di proyek. Perbandingan dua peta dengan `--diff` berjalan secara lokal.*
 
@@ -228,17 +227,6 @@ node qa-agent-kit/scripts/parse-playwright-json.mjs --file reports/results.json 
 node qa-agent-kit/scripts/parse-playwright-json.mjs --file reports/results.json --label uat --html reports/uat-report.html --meta uat-meta.json
 node qa-agent-kit/scripts/parse-playwright-json.mjs --reindex   # sinkronkan index.md setelah hapus folder manual
 ```
-
-#### Opsional · Mencoba Test Patterns Gate 0
-
-Bagian ini hanya untuk kontributor yang ingin mencoba pilot offline. **Jalankan dari root repositori `qa-agent-kit` yang berisi folder `pilot/`** (bukan dari root workspace proyek yang menyalin kit):
-
-```sh
-node --test pilot/test-patterns-g0/pilot.test.mjs
-node pilot/test-patterns-g0/run.mjs leave --audit
-```
-
-Tanpa berkas skenario, auditor menampilkan kandidat yang sudah diketahui (`known = 12`, dua pertanyaan terbuka) dan mencatat nol skenario yang dirancang maupun dijalankan (`designed = 0`, `executed = 0`, `passed = 0`). Perintah pertama membatasi pengujian ke pilot sehingga Anda dapat mencobanya tanpa memasang Playwright. Lihat [panduan pilot](pilot/test-patterns-g0/README.md) untuk contoh fixture checkout atau memasukkan skenario sendiri.
 
 ---
 
