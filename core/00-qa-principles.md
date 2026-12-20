@@ -16,7 +16,7 @@ Universal, project-agnostic guardrails for Agentic QA execution. Project-specifi
    - Raising timeouts without a proven slow path, or inserting fixed time-based sleeps (the active framework adapter lists forbidden sleep APIs);
    - Force-interacting past actionability checks, swallowing errors in empty `try/catch`, or adding in-code/per-test retries to mask flakiness (runner-level CI retry is governed by §6 C6);
    - Hardcoding expected values copied from failing output instead of deriving them independently from seeds, APIs, or specs.
-   If the only path to green is one of the above, the status is `Blocked`, or `Fail` with the finding labeled `Confirmed Defect` — never `Clean Pass`.
+   If only a forbidden fix would turn the run green, stop and escalate. Preserve the run status under §4 and classify each finding only under §3.
 5. **Dual-Environment Parity:** Any local/mock workaround (mock auth, localhost redirects, simulated webhooks) must be strictly gated behind the project's local-mode flag so live dev/staging flows stay untouched and local mirrors real state transitions end to end. The local-mode switch is `TARGET_ENV` / `AUTH_MODE` (§6 C2).
 6. **Token-Lean Evidence:** Never load raw multi-megabyte JSON reports, HTML report bundles, or failure screenshot images into context when structured text logs or parser scripts exist. Read only the targeted source line ranges (`±30` lines) referenced by stack traces.
 7. **Secrets & Shared Environments:** Never print or paste `.env` secrets, auth state files, tokens, or passwords. Before executing mutating tests (create, edit, delete, payment, cancel) against a shared non-local environment, ask the user first.
@@ -46,24 +46,28 @@ Universal, project-agnostic guardrails for Agentic QA execution. Project-specifi
 
 ## 3. Defect Confirmation Gate (`Confirmed Defect` vs `Pending Confirmation`)
 
-Label a failure as a **`Confirmed Defect`** only when **all three checks pass**:
+Use explicit `Source Access` (`read-only` | `none`) per scope in `../adapter/project-profile.md`. Missing, invalid, ambiguous, or conflicting access is undetermined: continue authorized analysis only, hold final labels/edits, ask owner. Never default or downgrade to `none`.
 
-1. **Not Local-Only:** Every known local/in-memory parity gap in `../adapter/project-lessons.md` has been ruled out.
-2. **Production Code Path Proven:** The exact production file and line causing the wrong behavior are cited (read-only).
-3. **Business Rule Confirmed:** The behavior contradicts a stated requirement, spec, contract test, or confirmed domain rule — not merely an unverified assumption.
+1. **Setup:** Verify auth, role, seed, locators; rule out known local/mock gaps in `../adapter/project-lessons.md` (empty lessons prove nothing).
+2. **App Responsibility:** `read-only`: executed production `file:line` and mechanism. `none`: correlated isolated UI+API evidence per ID/transaction (`04` §5); explicit human acceptance required for single-channel proof; report observed behavior only (internal cause unverified outside literal label).
+3. **Rule:** Contradiction with a confirmed requirement, spec, contract, or domain rule.
 
-**Outcomes:**
-- **All 3 pass (`Confirmed Defect`):** Leave production code untouched, keep the test assertion strict, and record the defect (file, line, symptom, root cause) in the project's defect tracker defined in `../adapter/project-profile.md`.
-  - **CI Expected-Fail Lifecycle (`S2–S4` Deferred Bugs Only):** `S1` blockers must remain hard-failing release blockers. If an open `S2–S4` `Confirmed Defect` cannot be fixed in the same PR, Human Gate may annotate that test with the runner's **strict expected-failure marker** (e.g., `test.fail()` / `xfail(strict=True)`) linked to `issue:<id>` — never `.skip` and never `@quarantine`. Once the bug is fixed upstream, the unexpected pass fails CI automatically to trigger **Confirmation Testing** (removing the marker).
-- **Checks 1–2 pass, Check 3 uncertain (`Pending Confirmation`):** Do not edit production code and do not log as a `Confirmed Defect`. Write a concise `Pending Confirmation` note (symptom, repro steps, production file:line, open business question) and mark `Pending Confirmation` in the triage output.
-- **Check 1 or 2 fails:** Treat as a Test/Locator defect or Mock/Harness/Environment gap and fix in the test layer.
+**Outcomes per symptom:** Never edit production or weaken assertions.
+
+- Checks 1–3 pass + Human Gate approves case/evidence: literal `Confirmed Defect` (no suffixes so parsers count S1/S2 blockers); record reviewer, version, proof; use profile tracker only when authorized; material changes require reapproval.
+- Checks 1–3 pass, approval pending: `Defect Candidate`, `Needs Human`; no confirmed label anywhere. If rejected, record reason; never patch tests without proven test error (if rule allows behavior, verify expectation independently).
+- Checks 1–2 pass, rule unclear: `Pending Confirmation` in triage/profile notes with repro, evidence, 1 business question; no confirmed label.
+- Proven test/locator/setup/harness defect: narrowest permitted fix (`Analyze only`: report only).
+- Insufficient evidence: stop before Phase 3, `Needs Human`, list gaps + 1 read-only check.
+
+**CI:** S1 stays hard-failing. Open confirmed S2–S4 unfixable in this PR may use separately approved strict expected-fail (`test.fail()`/`xfail(strict=True)`, `issue:<id>`), never `.skip`/`@quarantine`. Unexpected pass must fail CI for Confirmation Testing and marker removal.
 
 ## 4. Canonical Run Status Vocabulary
 
 Use exactly one of these 5 labels across all QA triage, fix, audit, and verification reports:
 
 - **`Clean Pass`** — 0 hard failures and 0 soft-assert/bug findings on fresh proof.
-- **`Pass with Findings`** — Exit code `0`, but soft-assert or non-blocking findings exist via a legitimate project soft-assert mechanism (every finding must be classified as `Confirmed Defect`, `Pending Confirmation`, `Test/Locator Bug`, or `Mock/Harness/Env Gap`).
+- **`Pass with Findings`** — Exit code `0`, but soft-assert or non-blocking findings exist via a legitimate soft-assert mechanism (classify decided findings as `Confirmed Defect`, `Pending Confirmation`, `Test/Locator Bug`, or `Mock/Harness/Env Gap`; hold unapproved candidates in open risks, classification pending — never fabricate labels or sign off release on exit `0` alone).
 - **`Fail`** — One or more hard test, contract, or static verification failures remain (including global/setup crashes, `0` tests executed, or `@quarantine` governance violations). When an unannotated `Confirmed Defect` causes a hard assertion to fail, the status is **`Fail`** with the finding explicitly labeled `Confirmed Defect` (never skip or weaken to soft just to turn the run green).
 - **`Blocked`** — Environment down, auth expired, missing prerequisite, or unresolvable blocker (name the exact blocker).
 - **`Unavailable`** — Proof command could not be executed in this session (state exact reason).

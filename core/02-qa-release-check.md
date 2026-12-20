@@ -16,7 +16,7 @@ Run only checks for touched layers in this order (batch read-only static checks 
    - **Conditional Can-Fail (Sabotage) Check:** Required **only** for brand-new or newly tightened assertions (skip if it already failed red in Phase 1/2). Temporarily alter expected value/target, confirm failure on that exact assertion, restore, re-run green, and record `red on line X -> restored -> green`.
    - **Anti-Flake & Isolation (`Senior Rigor Track` Only — Skip Static `P2/P3`):** Run `repeat_command`, `parallel_command` (`>= 2` workers/random order), and `1` CI-profile run (`CI=true`, headless, fixed profile) to prove determinism (`00` §6 C3/C5).
 6. **Impact-Based Nearest Gate:** Run **only after** Step 5 passes. Run the enclosing module/tier profile, or **every consumer** of a changed shared Page Object, fixture, auth setup, or seed. Report unrelated pre-existing failures separately without looping.
-7. **Anti-False-Pass & Soft-Assert Audit:** Match report artifacts by current run `LastWriteTime`, inspect hard failures and soft-asserts via parser (omitted bug file for current timestamp = `0` findings), classify every finding (`00` §3), and flag retry-only passes as flaky (`00` §6 C6).
+7. **Anti-False-Pass & Soft-Assert Audit:** Match report artifacts by current run `LastWriteTime`, inspect hard failures and soft-asserts via parser (omitted bug file for current timestamp = `0` findings), classify every decided finding (`00` §3; hold unapproved candidates in open risks with classification pending), and flag retry-only passes as flaky (`00` §6 C6).
 
 ## 2. Fresh-Evidence Rule
 
@@ -53,7 +53,7 @@ Only when validating a frontend flow or UI component directly (not required for 
   2. Evidence meets `Confirmed Defect` or `Pending Confirmation` criteria (`00-qa-principles.md` §3);
   3. The only path to green requires a Forbidden Fix (fixed sleep, forced interaction, weakened assertion, or editing production code);
   4. Missing seed/env prerequisite or shared non-local state impact blocks execution.
-- **Plain-Language Escalation Format:** When escalating (`Needs Human`), state the UI/business impact and exact decision needed in plain language first so a non-coding reviewer can decide without reading code; list `file:line` and technical evidence below for developers.
+- **Plain-Language Escalation Format:** When escalating (`Needs Human`), state the UI/business impact and exact decision needed in plain language first so a non-coding reviewer can decide without reading code; list `file:line` (when `read-only`) or black-box UI/API evidence (plus test location if available) below for developers.
 - **Stop Rule (On Pass):** Stop immediately once all applicable gates pass and the boundary review is clean. Do not add unrequested polish, extra refactoring, or unrelated test runs.
 
 ## 6. Artifact-on-Failure & CI Exit Contract

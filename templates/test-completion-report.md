@@ -34,7 +34,8 @@ For a feature PR or the end of a wave, summarize the verdict, test counts, open 
 
 ### 3. Deviations, Defects & Evidence
 - **Deviations (`@quarantine` / Skipped / `Can-Fail` Proof):** `<none | list @quarantine (issue:<id>, expires:<YYYY-MM-DD>), skipped IDs, and 1-line Can-Fail proof>`
-- **Unresolved Defects & Residual Risks:** `<none | ID, Confirmed Defect vs Pending Confirmation, Severity S1–S4, plain-language business impact>`
+- **Decided Defects (`core/00` §3):** `<none | ID, Classification: Confirmed Defect | Pending Confirmation (standalone literal only), Severity S1–S4, reviewer/approval & access-mode note, plain-language business impact>`
+- **Open Risks / Pending Human Gate (Not Yet Classified):** `<none | list unapproved Defect Candidates or undecided soft findings here — never put them in Classification above>`
 - **Evidence Paths:** `<reports/results.json, reports/test-summary.html (PDF-ready), reports/html/index.html, git diff summary>`
 - **Lesson Candidate (Max 1 line — `core/03`):** `<none | 1 sanitized pattern line>`
 
@@ -88,7 +89,9 @@ For a release candidate or milestone, explain which user journeys passed, what r
 
 | Ref / Scenario ID | Classification | Severity | Plain-Language Impact | Status / Owner |
 |---|---|---|---|---|
-| `<ID>` | `<Confirmed Defect \| Pending Confirmation>` | `<S1–S4>` | `<Impact on end users / business>` | `<Open / Needs PO Decision>` |
+| `<ID>` | `<Confirmed Defect \| Pending Confirmation>` | `<S1–S4>` | `<Impact on end users / business>` | `<Open / Needs PO Decision; reviewer, approval & access-mode note>` |
+
+- **Open Risks / Pending Human Gate (Not Yet Classified):** `<none | list unapproved Defect Candidates or undecided soft findings here — never put them in the Classification column above>`
 
 ### 7. Evidence Artifacts & Lessons Learned
 - **Machine-Readable Source:** `reports/results.json` (parsed via `parse-playwright-json.mjs`) / `reports/junit.xml`

@@ -20,7 +20,7 @@ The kit helps QA teams plan tests, investigate failures, and review release evid
 
 **Where judgment matters**
 
-A reviewer checks whether the test covers the business outcome and investigates failures in the product, the test or its setup. The assistant leaves production code untouched during triage. Before recording a `Confirmed Defect`, it must rule out local setup and mock issues, identify the responsible production code and confirm the business rule.
+A reviewer checks whether the test covers the business outcome and investigates failures in the product, the test or its setup. The assistant leaves production code untouched during triage. Before recording a literal `Confirmed Defect`, it must verify setup and local parity, prove application responsibility (either via executed production `file:line` when `Source Access: read-only`, or via correlated UI and API evidence per ID and transaction — or single-channel proof explicitly accepted by a human for that scope — when `Source Access: none`), confirm the business rule, and pass the Human Gate; when evidence is insufficient, it stops and escalates instead of guessing or weakening tests.
 
 [Read the QA principles in English](core/00-qa-principles.md) · [Open the practical guide in Indonesian](HOW-TO-USE.md)
 

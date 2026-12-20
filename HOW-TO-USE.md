@@ -129,7 +129,7 @@ Tentukan tingkat kendali yang Anda inginkan di pesan Anda:
 
 > **Peringatan keselamatan:** Agen dilarang mengedit kode aplikasi produksi (*Zero-Production-Touch*) dan dilarang mengakali tes agar hijau (tanpa fixed sleep, `force: true`, atau pelemahan assertion). Jika gagal 2 kali berturut-turut pada gejala yang sama, agen berhenti dan meminta keputusan Anda (`Needs Human`).
 
-**Selesai ketika** Anda melihat bukti penyebab kegagalan yang jelas (apakah masalah tes/setup, `Confirmed Defect`, atau `Pending Confirmation`) dan, jika ada perbaikan, pemeriksaan rilis `core/02` lulus dengan status kanonis.
+**Selesai ketika** Anda melihat bukti penyebab kegagalan yang jelas (`Test/Locator Bug`, `Mock/Harness/Env Gap`, `Confirmed Defect`, `Pending Confirmation`), atau laporan jujur atas **bukti teknis yang masih kurang (`Needs Human`)** tanpa menyamakan keraguan teknis dengan aturan bisnis belum jelas — dan jika ada perbaikan, pemeriksaan rilis `core/02` lulus dengan status kanonis.
 
 ---
 
@@ -259,7 +259,7 @@ Pemilihan model memakai **4 Capability Tier universal (`M0–M3`)** agar berlaku
 1. **Zero-Production-Touch:** Jangan mengedit kode aplikasi produksi atau folder bersama tim yang dikecualikan di `adapter/project-profile.md`.
 2. **Forbidden Fixes:** Jangan mengakali tes agar hijau dengan fixed sleep, forced interaction, pelemahan assertion, `catch(() => {})` kosong, atau retry tersembunyi.
 3. **Token Hygiene:** Jangan membaca mentah file JSON report besar, HTML report, atau screenshot `.png`; selalu gunakan parser teks.
-4. **Defect Confirmation Gate:** Pastikan semua 3 syarat terpenuhi sebelum melabeli bug aplikasi: *(1) bukan gap lokal/mock*, *(2) ada bukti `file:line` kode produksi*, dan *(3) aturan bisnis terkonfirmasi* (jika ragu, tandai **`Pending Confirmation`**).
+4. **Defect Confirmation Gate (Dual-Mode `read-only` | `none`):** Sebelum memakai label literal `Confirmed Defect`, pastikan 3 cek lulus **dan** Human Gate menyetujui kasus + versi bukti: *(1) setup/auth/data & gap lokal terverifikasi*, *(2) tanggung jawab aplikasi terbukti (`file:line` produksi tereksekusi bila `Source Access: read-only`, atau bukti UI+API berkorelasi per ID/transaksi — atau satu kanal yang disetujui eksplisit manusia untuk lingkup itu — bila `none`)*, dan *(3) aturan bisnis terkonfirmasi*. Jika bukti teknis belum cukup (meski aturan juga belum pasti) -> dahulukan berhenti **`Needs Human`** tanpa mengubah tes; baru jika Cek 1–2 terpenuhi namun aturan bisnis belum jelas -> **`Pending Confirmation`**.
 5. **5 Canonical Status Labels:** Laporan akhir wajib memakai salah satu dari `Clean Pass`, `Pass with Findings`, `Fail`, `Blocked`, atau `Unavailable`.
 
 #### Standar CI-First (Default v0.3)

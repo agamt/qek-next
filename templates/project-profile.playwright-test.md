@@ -3,6 +3,7 @@
 > **Runner Mode:** `playwright-test` (Pure E2E Playwright + Page Object Model + Custom Fixtures)
 > **Framework Adapter:** `qa-agent-kit/templates/adapters/playwright.md` (Track A)
 > **Execution Mode:** `parallel` (default) | `serial` (opt-in — reason: `<...>`, approved: `<who/date>`)
+> **Source Access (choose 1 explicit value per scope; never leave both options unselected):** Frontend `<read-only | none>` | Backend `<read-only | none>`
 > Copy this file to `qa-agent-kit/adapter/project-profile.md` and fill in `<placeholders>` during Phase 0 onboarding (`../core/05-project-onboarding.md`).
 
 ## 1. Workspace Sub-Repo Map & Edit Policy
@@ -11,8 +12,8 @@
 |---|---|---|
 | `<e2e-dir>/` | `tests/`, `pages/`, `fixtures/`, `playwright.config.ts`, `.env` | **Allowed** (narrowest test layer) |
 | `<backend-repo>/tests/` *(optional)* | Local seeds, mocks, in-memory test harness | **Allowed** (test harness only) |
-| `<backend-repo>/src/` | Production backend application | **FORBIDDEN** (read-only for RCA evidence) |
-| `<frontend-repo>/src/` | Production frontend application | **FORBIDDEN** (read-only for RCA evidence) |
+| `<backend-repo>/src/` *(or `N/A — Source Access: none`)* | Production backend application | **FORBIDDEN** (`read-only` for RCA, or `none` if unavailable) |
+| `<frontend-repo>/src/` *(or `N/A — Source Access: none`)* | Production frontend application | **FORBIDDEN** (`read-only` for RCA, or `none` if unavailable) |
 
 ## 2. Shell & Environment Rules
 

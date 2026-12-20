@@ -84,11 +84,11 @@ Reserve **`S1–S4`** for Risk/Defect Severity (never mix with `P0–P3`). Every
 
 ## 5. Defect & Pending Confirmation Reporting Standard
 
-Report `Confirmed Defect` or `Pending Confirmation` findings (`00` §3) with strictly:
-1. **Classification:** `Confirmed Defect` (3/3 checks pass) or `Pending Confirmation`.
-2. **Observed vs Expected:** Symptom, API status/body, affected screen/flow.
-3. **Reproduction Steps:** Minimal deterministic steps and env/persona context.
-4. **Code Path & Blast Radius:** Exact production `file:line` (read-only) and impacted consumers.
+Report `Confirmed Defect` (literal label after Checks 1–3 + Human Gate) or `Pending Confirmation` (`00` §3) with strictly:
+1. **Classification:** Literal `Confirmed Defect` or `Pending Confirmation` (keep unapproved findings as `Defect Candidate` in open risks/escalations, never as final label).
+2. **Observed vs Expected:** Symptom, observed UI/API evidence (distinguish irrelevant channels from relevant-but-unobservable channels), affected screen/flow.
+3. **Reproduction Steps:** Minimal permitted isolated steps; env/build, persona/role, ID, initial state, action, fresh final state on the same transaction, and request/response when relevant (mark `"irrelevant (reason)"` vs `"relevant but unobservable"` — hold conclusions if a required fact is unobservable; mask secrets/PII).
+4. **Code Path / Evidence & Blast Radius:** Executed production `file:line` (`read-only`) or correlated UI/API evidence + "internal cause unverified" (`none`; record explicit human acceptance of single-channel sufficiency if UI-only/API-only), plus proven impacted consumers (do not guess).
 5. **Open Question (`Pending Confirmation` only):** Single concrete business-rule question.
 
 ## 6. CI Pipeline Tier Mapping & Shift-Left Layering

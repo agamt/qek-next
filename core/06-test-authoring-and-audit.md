@@ -47,7 +47,7 @@ Audit any feature or suite systematically across five layers:
 4. **Layer 4 — Assertion Quality & State-Isolation Hygiene:**
    - Zero-assertion steps are defects; audit soft-asserts (exit `0` with findings is never `Clean Pass`); enforce §4 atomic isolation.
 5. **Layer 5 — Test Gap vs Defect Confirmation Gate:**
-   - Apply `00-qa-principles.md` §3. Label unverified findings `Defect Candidate` until all 3 checks pass (`Confirmed Defect`).
+   - Apply `00-qa-principles.md` §3. Keep unverified audit findings as `Defect Candidate` (or `Pending Confirmation` only after Checks 1–2 pass and business rule is open; technical evidence gaps take priority as `Needs Human`) until Checks 1–3 and Human Gate approve `Confirmed Defect` (separate audit category from final classification).
 
 ## 2. Canonical Coverage Checklist Order (Atomic Scenarios)
 
@@ -101,6 +101,6 @@ Author in this order for readability, while keeping every scenario standalone an
 
 1. **Categorize Findings:** `Missing Scenario`, `Weak Assertion / False Positive`, `Seed / Mock Gap`, `State Pollution Risk`, or `Defect Candidate`.
 2. **Sort by Risk Severity:** `S1` to `S4` (`04` §4).
-3. **Concrete Repro Spec:** State **AC / Contract Ref**, **Precondition**, **Synthetic Test Data** (no PII), **Deterministic Steps**, **Evidence-Backed 4-Layer Expected Result** (citing SSOT `AC/PRD`/`DTO`/`seed`/`file:line`: *(a) UI State*, *(b) API Contract*, *(c) Persistence & Mutation Delta*, *(d) Invariant*), and (`Senior Rigor Track`) **Evidence Mapping** (`Target -> RED -> GREEN`).
+3. **Concrete Repro Spec:** State **AC / Contract Ref**, **Precondition**, **Synthetic Test Data** (no PII), **Deterministic Steps**, **Evidence-Backed 4-Layer Expected Result** (citing available SSOT `AC/PRD`/`DTO`/`seed`/`file:line` or marking unobservable layers without fabricating persistence proof: *(a) UI State*, *(b) API Contract*, *(c) Persistence & Mutation Delta*, *(d) Invariant*), and (`Senior Rigor Track`) **Evidence Mapping** (`Target -> RED -> GREEN`).
    - **Independent Calculation Oracle (`Senior Rigor Track` — Financial/Balance/Report Math):** Hierarchy of Truth: `1. PRD/AC/Domain Math > 2. Independent Recalculation from Raw Seed/Source (or Pre/Post Delta) > 3. Implementation Code (schema only)`. Tag undocumented math **`TBC`** with 1 open question.
 4. **Patch in Safe Order:** `scenarios/<domain>-<feature>.md` (+ offer `/qa-grill` Mode 1) -> Harness seeds/mocks + `@api` contract tests -> Verified selectors + Page Objects/fixtures -> Specs/features+steps -> `02-qa-release-check.md`.

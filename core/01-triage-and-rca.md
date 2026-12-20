@@ -27,7 +27,7 @@ Select from the user's request and state the mode in one line:
 | `CAT-3B` | Locator Timeout / Element Not Rendered | `TimeoutError`, disabled action button, virtualized column, empty placeholder row, unexpected redirect instead of modal | Page Object, wait signal, or upstream `CAT-1` empty data |
 | `CAT-4` | Connectivity / Auth / Environment | `ERR_CONNECTION_REFUSED`, expired session, unexpected `/login`, missing local server | Environment / server restart / auth refresh (not test logic) |
 | `CAT-5` | Undefined Step, Fixture, or Test Discovery Wiring | Undefined/ambiguous BDD step, missing fixture/import, or test unregistered in runner config | Step definitions, test fixtures, or runner config (per framework adapter) |
-| `CAT-6` | Unclassified / Multi-Layer (Placeholder) | Parser could not auto-classify, or symptom spans UI + API without clear owner | Must be resolved in Phase 2 into `CAT-1`..`CAT-5` or `Confirmed Defect` / `Pending Confirmation` |
+| `CAT-6` | Unclassified / Multi-Layer (Placeholder) | Parser could not auto-classify, or symptom spans UI + API without clear owner | Resolve in Phase 2 into `CAT-1`..`CAT-5`, `Confirmed Defect`, `Pending Confirmation`, or `Needs Human` (insufficient evidence) |
 
 Note: A CI test that passed only on retry is a flaky finding — reproduce using the adapter's `repeat_command` / `parallel_command` before classifying (`00-qa-principles.md` §6 C6).
 
@@ -41,17 +41,17 @@ Note: A CI test that passed only on retry is a flaky finding — reproduce using
 **No edits to tracked files in this phase.** Delete any temporary read-only probe scripts immediately after use.
 
 1. **Separate Symptom from Hypothesis:** Quote exact error lines, `Expected` vs `Actual`, and API evidence (`METHOD /path -> status`).
-2. **Targeted Source Read Only:** Open only `±30` lines around the failing stack/step location.
+2. **Targeted Read Only:** Open `±30` lines around failing test code (when test repo is permitted) and production code (only if `Source Access: read-only`); if `none`, inspect captured UI/API evidence without guessing production source.
 3. **Reproduce When Uncertain:** If stale, `CAT-6`, or suspected flaky, run the single scenario once; if it passes, run up to 3x to confirm flakiness (never mask with retries).
 4. **Escalate Evidence Across Layers (`FE -> API -> Mock/Webhook -> DB -> Report`):**
-   - **Compare Fired vs Expected API:** Wrong API = layout shift or locator collision; no API = disabled control, client validation, or JS error.
-   - **Read App Source Before Changing Selectors:** Confirm classes, render guards, and success UX read-only first; for stubborn `CAT-3B` live DOM diagnosis, use `07-script-first-browser-runner.md` (`_map.json` -> `probe`, max 1x retry).
-   - **Inspect Missing Response Bodies:** Run 1 focused read-only `GET` probe (or network listener) to prove/falsify a mock/ORM/DB parity gap instead of reading 5–10+ files speculatively.
+   - **Compare Fired vs Expected API (when available):** Treat wrong or missing API calls as signals to verify (e.g., locator collision, disabled control, client validation, or JS error), not proven causes; do not force unavailable traces.
+   - **Inspect Before Changing Selectors:** Confirm classes, render guards, and success UX in source first (`read-only`) or via `07-script-first-browser-runner.md` (`_map.json` -> `probe`, max 1x retry) and available network traces (`none`).
+   - **Inspect Missing Response Bodies (Relevant & Permitted Channels Only):** When a network channel is relevant, available, and permitted, run 1 focused read-only `GET` probe (or network listener) to prove/falsify a parity gap instead of reading 5–10+ files speculatively; never generate traffic solely to fill a report field.
    - **Isolate Local ORM / Harness Bugs:** When a local `500` contradicts clean production code, reproduce minimally at the mock/ORM unit-test layer first.
-5. **Rank & Falsify Hypotheses:** Rank by evidence strength and cheapest check; stop once **one mechanism explains all evidence**. If 3 hypotheses fail, stop and report what was ruled out and what evidence is missing.
-6. **Defect Confirmation Gate:** Execute `00-qa-principles.md` §3 (`Confirmed Defect` vs `Pending Confirmation`) when production code is implicated.
+5. **Rank & Falsify Hypotheses:** Rank by evidence and cheapest check. Stop when proven mechanism(s) (`read-only`) or rule-violating behavior (`none`, without guessing internal mechanisms) explain all evidence and rule out rivals, or when evidence is unavailable, checks are unsafe, or 3 hypotheses fail; report ruled-out, remaining, missing evidence, and 1 distinguishing check.
+6. **Defect Confirmation Gate:** Execute `00-qa-principles.md` §3 (`Confirmed Defect` vs `Pending Confirmation`) per symptom when production behavior is implicated (resolve product findings and tracker authorization here in Phase 2).
 
-*Checkpoint:* **Analyze only** stops here. **Analyze then confirm** awaits approval. For **Plan-then-Execute** (`Analyze and fix`, e.g., `M2` Plan -> `M1` Execute), output a compact **Plan/Triage Summary** (proven cause, target file/layer, isolated test command) for Phase 3 + `02-qa-release-check.md`.
+*Checkpoint:* **Analyze only** stops here. **Analyze then confirm** awaits approval. If technical evidence is insufficient to prove a test/harness cause, stop (`Needs Human`) and do **not** enter Phase 3. Phase 3 is strictly for proven, permitted test/harness fixes; for mixed symptoms, one proven locator defect never authorizes changing expectations on another symptom. For **Plan-then-Execute** (`Analyze and fix`, e.g., `M2` Plan -> `M1` Execute), output a compact **Plan/Triage Summary** (proven cause or open hypotheses + missing evidence, target file/layer only if proven, isolated test command) for Phase 3 + `02-qa-release-check.md`.
 
 ---
 
@@ -62,7 +62,7 @@ Note: A CI test that passed only on retry is a flaky finding — reproduce using
    - Timing signal / dialog / redirect / stale expectation / step or test wiring: Test/spec file, fixture, or BDD feature/step file.
    - Local-only auth or URL parity: Support/adapter layer strictly gated by local-mode flag.
    - Missing mock / seed / raw-SQL / webhook parity: Test harness (e.g., `libs/test/` or project equivalent).
-   - `Confirmed Defect`: Zero code edits; keep assertion strict, log in project defect tracker (for deferred `S2–S4` bugs in CI, apply strict expected-fail marker per `00-qa-principles.md` §3 via Human Gate).
+   - Product findings (`Confirmed Defect` / `Defect Candidate` / `Pending Confirmation`): Resolved in Phase 2 via `00-qa-principles.md` §3 (zero code edits; keep assertions strict; log in tracker only when separately authorized; for deferred `S2–S4` bugs in CI, apply strict expected-fail marker only via separate Human Gate per `00` §3). Never change expectations for an unexplained symptom while fixing a separate locator bug.
 2. **Red Before Green (Matched to Layer):**
    - Test harness fix: add or extend a fast unit/contract test that fails before the fix.
    - Test-layer fix: the fresh failing run (or `[SOFT-ASSERT FAIL]` row) from Phase 1/2 is the red proof.
@@ -78,7 +78,7 @@ Proceed directly to `02-qa-release-check.md` once the patch is in place.
 
 1. **Status:** Canonical status label from `00-qa-principles.md` §4 (or `Analyze only: no changes made`).
 2. **Failure Summary:** Test/scenario name(s), `test/spec:line`, failing step/hook location, observed symptom.
-3. **Root Cause & Evidence:** Proven mechanism, `CAT-1..6`, owning layer, key evidence (plus ruled-out hypotheses if relevant).
+3. **Root Cause & Evidence:** Proven mechanism (or open hypotheses + missing evidence), `CAT-1..6`, owning layer (or unverified), key evidence.
 4. **Changes Made:** Files modified per repo (1 line each: what changed and why that layer).
 5. **Verification Results:** Exact commands, exit codes, scenario counts, and timestamp-matched failure/bug report audit.
 6. **Remaining Risks / Lesson Candidate:** Any `Confirmed Defect` / `Pending Confirmation`, server restarts performed, unverified items, and (optional) 1 proposed entry for `../adapter/project-lessons.md`.
