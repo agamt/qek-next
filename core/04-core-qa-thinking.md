@@ -6,7 +6,7 @@ Universal QA thinking module covering requirement/edge-case analysis, SIT design
 
 Before writing test cases or automation for any feature:
 
-1. **Ground Intent in Code & Specs:** Verify any ticket/AC against the real route, component, DTO/schema, and API handler. Without a ticket, read implementation first, summarize observed behavior, and ask focused clarifying questions only on genuine ambiguity or domain invariant conflicts.
+1. **Ground Intent in Code & Specs:** Verify any ticket/AC against the real route, component, DTO/schema, and API handler. Without a ticket, read implementation first, summarize observed behavior, and ask focused clarifying questions only on genuine ambiguity or domain invariant conflicts. Mark each business rule `RULE_CONFIRMED` or `RULE_OPEN` (with clause ref) before claiming a violation.
    - **3-Question Best-Guess Intake (Planning Only):** When rules are unclear, ask up to 3 targeted questions with your code-backed best guess attached: (a) *Actors & Handoffs*, (b) *Valid Rejection vs. Bug*, and (c) *Out-of-Scope / Exceptions*.
 2. **Name Domain Anti-Goals:** List severe failures even if UI looks healthy (financial/calculation errors, stock integrity, state-machine violations, RBAC leaks, silent data loss).
 3. **Cover Core SIT Dimensions:**
@@ -89,7 +89,7 @@ Report `Confirmed Defect` (literal label after Checks 1–3 + Human Gate) or `Pe
 2. **Observed vs Expected:** Symptom, observed UI/API evidence (distinguish irrelevant channels from relevant-but-unobservable channels), affected screen/flow.
 3. **Reproduction Steps:** Minimal permitted isolated steps; env/build, persona/role, ID, initial state, action, fresh final state on the same transaction, and request/response when relevant (mark `"irrelevant (reason)"` vs `"relevant but unobservable"` — hold conclusions if a required fact is unobservable; mask secrets/PII).
 4. **Code Path / Evidence & Blast Radius:** Executed production `file:line` (`read-only`) or correlated UI/API evidence + "internal cause unverified" (`none`; record explicit human acceptance of single-channel sufficiency if UI-only/API-only), plus proven impacted consumers (do not guess).
-5. **Open Question (`Pending Confirmation` only):** Single concrete business-rule question.
+5. **Open Question (`Pending Confirmation` only):** Single concrete business-rule question. For transactional/intermittent drafts before QA sign-off, use `../templates/investigation-handoff-report.md` with per-booking cross-channel aggregates.
 
 ## 6. CI Pipeline Tier Mapping & Shift-Left Layering
 

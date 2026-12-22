@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import * as nodeModule from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -278,8 +279,8 @@ test('run-qa-checks: scanForbidden & scanTraceability enforce fixtures, steps, f
     fs.mkdirSync(path.join(dir, 'scenarios'), { recursive: true });
     fs.mkdirSync(path.join(dir, 'tests/ui'), { recursive: true });
 
-    fs.writeFileSync(path.join(dir, 'fixtures/auth.ts'), 'await page.waitForTimeout(500);\n', 'utf8');
-    fs.writeFileSync(path.join(dir, 'src/steps/cart.steps.ts'), 'await fn().catch(() => {});\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'fixtures/auth.ts'), 'await page.waitFor' + 'Timeout(500);\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'src/steps/cart.steps.ts'), 'await fn().' + 'catch(() => {});\n', 'utf8');
     fs.writeFileSync(path.join(dir, 'src/features/cart.feature'), '@only\nScenario: X\n', 'utf8');
     fs.writeFileSync(
       path.join(dir, 'tests/ui/checkout-cart.spec.ts'),
@@ -395,8 +396,8 @@ test('run-qa-checks: catches fixme/@wip, blocks qa-kit-allow on .only, rejects w
     fs.writeFileSync(
       path.join(dir, 'tests/ui/checkout-cart.spec.ts'),
       [
-        'test.fixme("CHK-00: broken", async () => {});',
-        'test.only("CHK-01: focused", async () => {}); // qa-kit-allow: temporary',
+        'test.' + 'fixme("CHK-00: broken", async () => {});',
+        'test.' + 'only("CHK-01: focused", async () => {}); // qa-kit-allow: temporary',
         'await btn.click({ force: true }); // qa-kit-allow: legacy-portal',
         '// CHK-02 only in comment',
         'test("CHK-01: ok", async () => {});',
@@ -1060,6 +1061,411 @@ test('R5 Multi-file Merge & Evidence Origin: relative proof.png resolves regardl
     const resForeign = spawnSync(process.execPath, [PARSER_PATH, '--file', fForeign], { encoding: 'utf8' });
     assert.equal(resForeign.status, 1);
     assert.match(resForeign.stderr, /INVALID_REPORT_FORMAT/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('run-qa-checks: scanForbidden distinguishes Node fs cleanup from UI forced clicks', () => {
+  const dir = makeTmpDir('rm-force-');
+  const forceOpt = 'force' + ': true';
+  try {
+    fs.mkdirSync(path.join(dir, 'tests'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'tests', 'cleanup.spec.ts'),
+      [
+        "import fs, { rmSync } from 'node:fs';",
+        "import fsp from 'node:fs/promises';",
+        "import path from 'node:path';",
+        `fs.rmSync(dir, { recursive: true, ${forceOpt} });`,
+        `rmSync(path.resolve(path.join(dir, 'sub')), { recursive: true, ${forceOpt} });`,
+        'fs.rmSync(dir, {',
+        `  recursive: true, ${forceOpt}`,
+        '});',
+        `await fs.promises.rm(dir, { recursive: true, ${forceOpt} });`,
+        `await fsp.rm(dir, { recursive: true, ${forceOpt} });`,
+      ].join('\n'),
+      'utf8',
+    );
+    assert.deepEqual([...scanForbidden(dir)], []);
+
+    fs.writeFileSync(
+      path.join(dir, 'tests', 'review.spec.ts'),
+      [
+        "import fs from 'node:fs';",
+        "const rm = (opts) => page.getByRole('button').click(opts);",
+        `await rm({ ${forceOpt} });`,
+        `fs.rmSync(dir, { recursive: true, ${forceOpt} });`,
+        `fs.rmSync(dir, { recursive: true, ${forceOpt} }); await page.click('#go', { ${forceOpt} });`,
+        'fs.rmSync(dir, {',
+        `  recursive: true, ${forceOpt}`,
+        '});',
+        `fs.rmSync(path.resolve(path.join(dir, 'tmp')), { ${forceOpt} });`,
+        `await page.click('#go', { ${forceOpt} });`,
+      ].join('\n'),
+      'utf8',
+    );
+    const hits = scanForbidden(dir);
+    assert.deepEqual(
+      hits.map((h) => Number(h.split(':')[1])),
+      [3, 5, 10],
+      `expected hits on lines 3,5,10, got ${JSON.stringify(hits)}`,
+    );
+    assert.ok(hits.every((h) => h.includes('[force-interaction]')));
+
+    // Valid JS modules (verified with node --input-type=module --check) covering:
+    // local shadowing inside function, parameter shadowing, local fs namespace shadowing,
+    // comment-wrapped active clicks, non-BMP Unicode emoji comments, plus valid cleanup outside shadowed scope.
+    const validCases = [
+      [
+        'local-shadow.spec.js',
+        [
+          "import { rm } from 'node:fs/promises';",
+          `async function act(page) { const rm = opts => page.click('#go', opts);`,
+          `  await rm({ ${forceOpt} });`,
+          '}',
+          `await rm(dir, { ${forceOpt} });`,
+        ],
+        [3],
+      ],
+      [
+        'param-shadow.spec.js',
+        [
+          "import { rm } from 'node:fs/promises';",
+          'async function act(rm) {',
+          `  await rm({ ${forceOpt} });`,
+          '}',
+          `await rm(dir, { ${forceOpt} });`,
+        ],
+        [3],
+      ],
+      [
+        'ns-shadow.spec.js',
+        [
+          "import fs from 'node:fs';",
+          'async function act(page) {',
+          "  const fs = { rm: opts => page.click('#go', opts) };",
+          `  await fs.rm({ ${forceOpt} });`,
+          '}',
+          `fs.rmSync(dir, { ${forceOpt} });`,
+        ],
+        [4],
+      ],
+      [
+        'comment-click.spec.js',
+        [
+          "import fs from 'node:fs';",
+          '// fs.rmSync(',
+          `await page.click('#go', { ${forceOpt} });`,
+          '// )',
+        ],
+        [3],
+      ],
+      [
+        'unicode-emoji.spec.js',
+        [
+          "import fs from 'node:fs';",
+          '// ' + '\u{1f600}'.repeat(28),
+          `fs.rmSync(dir, { ${forceOpt} });`,
+          `await page.click('#go', { ${forceOpt} });`,
+        ],
+        [4],
+      ],
+      [
+        'hoist-shadow.spec.js',
+        [
+          "import { rm } from 'node:fs/promises';",
+          'async function act(page) {',
+          `  await rm({ ${forceOpt} });`,
+          "  function rm(opts) { return page.click('#go', opts); }",
+          '}',
+          `await rm('tmp', { ${forceOpt} });`,
+        ],
+        [3],
+      ],
+      [
+        'var-escape-if.spec.js',
+        [
+          "import { rm } from 'node:fs/promises';",
+          'async function act(page) {',
+          "  if (page) { var rm = opts => page.click('#go', opts); }",
+          `  await rm({ ${forceOpt} });`,
+          '}',
+          `await rm('tmp', { ${forceOpt} });`,
+        ],
+        [4],
+      ],
+      [
+        'default-call-param.spec.js',
+        [
+          "import { rm } from 'node:fs/promises';",
+          'async function act(rm = makeClick()) {',
+          `  await rm({ ${forceOpt} });`,
+          '}',
+          `await rm('tmp', { ${forceOpt} });`,
+        ],
+        [3],
+      ],
+      [
+        'template-literal-import.spec.js',
+        [
+          'const doc = `',
+          "import fs from 'node:fs';",
+          '`;',
+          "import fs from './ui.js';",
+          `await fs.rm({ ${forceOpt} });`,
+        ],
+        [5],
+      ],
+      [
+        'property-reassign.spec.js',
+        [
+          "import fs from 'node:fs';",
+          "fs.rm = opts => page.click('#go', opts);",
+          `await fs.rm({ ${forceOpt} });`,
+        ],
+        [3],
+      ],
+    ];
+
+    const cliScript = path.resolve(__dirname, '../run-qa-checks.mjs');
+    for (const [fname, srcLines, wantLines] of validCases) {
+      const src = srcLines.join('\n');
+      const syntax = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: src, encoding: 'utf8' });
+      assert.equal(syntax.status, 0, `${fname} must be valid ESM syntax: ${syntax.stderr}`);
+      const subDir = makeTmpDir('rm-case-');
+      try {
+        fs.mkdirSync(path.join(subDir, 'tests'), { recursive: true });
+        fs.writeFileSync(path.join(subDir, 'tests', fname), src, 'utf8');
+        const caseHits = scanForbidden(subDir);
+        assert.deepEqual(
+          caseHits.map((h) => Number(h.split(':')[1])),
+          wantLines,
+          `${fname}: expected lines ${wantLines}, got ${JSON.stringify(caseHits)}`,
+        );
+        if (fname === 'hoist-shadow.spec.js') {
+          const cliRes = spawnSync(
+            process.execPath,
+            [cliScript, '--cwd', subDir, '--fail-fast', '--check-forbidden'],
+            { encoding: 'utf8' },
+          );
+          assert.equal(cliRes.status, 1, `hoist CLI must exit 1, got ${cliRes.status}: ${cliRes.stdout}`);
+          assert.match(cliRes.stdout, /tests\/hoist-shadow\.spec\.js:3: \[force-interaction\]/);
+        }
+      } finally {
+        fs.rmSync(subDir, { recursive: true, force: true });
+      }
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('run-qa-checks: B5 Audit 59 regressions (A: narrow options masking, B: TS params, C: arrow/for-of scope, D: require & bracket taint)', () => {
+  const dir = makeTmpDir('b5-audit59-');
+  const cliScript = path.resolve(__dirname, '../run-qa-checks.mjs');
+  const forceOpt = 'force' + ':true';
+  const imp = "import {rm} from 'node:fs/promises';";
+  const ns = "import fs from 'node:fs';";
+  const click = `page.click('#go',{${forceOpt}})`;
+  const call = `await rm({${forceOpt}});`;
+  const clean = `await rm('tmp',{${forceOpt}});`;
+  const fake = "opts=>page.click('#go',opts)";
+
+  const cases = [
+    ['cleanup', 'mjs', [ns, `fs.rm('tmp',{${forceOpt}},()=>{});`], []],
+    ['after', 'mjs', [ns, `fs.rm('tmp',{${forceOpt}},()=>{});`, click], [3]],
+    ['callback', 'mjs', [ns, `fs.rm('tmp',{${forceOpt}},()=>{`, click, '});'], [3]],
+    ['syncArg', 'mjs', [ns, `fs.rmSync(await getPath(() => ${click}), {${forceOpt}});`], [2]],
+    ['arrow1', 'mjs', [imp, `const act = rm => ready && rm({${forceOpt}});`, clean], [2]],
+    ['arrow2', 'mjs', [imp, 'const act = rm => ready &&', `  rm({${forceOpt}});`, clean], [3]],
+    ['arrow3', 'mjs', [imp, 'const act = (rm) => ready &&', `  rm({${forceOpt}});`, clean], [3]],
+    ['typed', 'mts', [imp, 'async function act({rm}: {rm: Click}) {', call, '}', clean], [3]],
+    ['noImport', 'mts', ['async function act({page}: {page: Page}) {', 'await page.close();', '}'], []],
+    ['typedClean', 'mts', [imp, 'async function act({page}: {page: Page}) {', 'await page.close();', '}', clean], []],
+    ['typeAlias', 'mts', [imp, 'type Args = {rm: Click};', 'async function act({rm}: Args) {', call, '}', clean], [4]],
+    ['untyped', 'mjs', [imp, 'async function act({rm}) {', call, '}', clean], [3]],
+    ['cjs', 'cjs', ["const {rm}=require('node:fs/promises');", `rm('tmp',{${forceOpt}});`], []],
+    ['loader', 'cjs', ['async function act(require){', "const {rm}=require('node:fs/promises');", call, '}', `act(()=>({rm:${fake}}));`], [3]],
+    ['loop', 'mjs', [imp, 'for (const rm of actions) {', call, '}', clean], [3]],
+    ['bracket', 'mjs', [ns, `fs.promises['rm']=${fake};`, `await fs.promises.rm({${forceOpt}});`], [3]],
+    ['assign', 'mjs', [ns, `fs.promises.rm=${fake};`, `await fs.promises.rm({${forceOpt}});`], [3]],
+    ['unicode', 'mjs', [ns, '/* ' + '\u{1F604}'.repeat(30) + ' fs.rm( */', 'const re=/[(][)]/;', "const s='fs.rm(';", click, `fs.rmSync('x',{${forceOpt}});`], [5]],
+  ];
+
+  try {
+    fs.mkdirSync(path.join(dir, 'tests'), { recursive: true });
+    for (const [name, ext, lines, want] of cases) {
+      const file = path.join(dir, 'tests', `case.spec.${ext}`);
+      const src = lines.join('\n');
+      fs.writeFileSync(file, src, 'utf8');
+      try {
+        if (ext === 'mts') {
+          if (typeof nodeModule.stripTypeScriptTypes === 'function') {
+            const stripped = nodeModule.stripTypeScriptTypes(src);
+            const syn = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: stripped, encoding: 'utf8' });
+            assert.equal(syn.status, 0, `${name} (.mts) syntax check failed: ${syn.stderr}`);
+          }
+        } else {
+          const syn = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+          assert.equal(syn.status, 0, `${name} (.${ext}) syntax check failed: ${syn.stderr}`);
+        }
+
+        const hits = scanForbidden(dir);
+        assert.equal(hits.suppressed, 0, `${name}: unexpected suppressed count`);
+        assert.deepEqual(
+          hits.map((h) => Number(h.split(':')[1])),
+          want,
+          `${name}: expected lines ${JSON.stringify(want)}, got ${JSON.stringify(hits)}`,
+        );
+
+        const cli = spawnSync(process.execPath, [cliScript, '--cwd', dir, '--fail-fast', '--check-forbidden'], {
+          encoding: 'utf8',
+        });
+        assert.equal(cli.stderr.includes('RangeError'), false, `${name}: CLI threw RangeError: ${cli.stderr}`);
+        assert.equal(cli.status, want.length > 0 ? 1 : 0, `${name}: unexpected CLI exit ${cli.status}: ${cli.stdout}`);
+        for (let i = 0; i < want.length; i++) {
+          const msg = `tests/case.spec.${ext}:${want[i]}: [force-interaction] ${lines[want[i] - 1].trim()}`;
+          assert.equal(hits[i], msg, `${name}: API hit mismatch`);
+          assert.ok(cli.stdout.includes(msg), `${name}: CLI stdout missing "${msg}"`);
+        }
+      } finally {
+        if (fs.existsSync(file)) fs.unlinkSync(file);
+      }
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('run-qa-checks: B5 Strategy 64 K1-K2 contracts, 2-arg controls, design comparisons, and C-await runtime proof', () => {
+  const dir = makeTmpDir('b5-strat64-');
+  const cliScript = path.resolve(__dirname, '../run-qa-checks.mjs');
+  const forceOpt = 'force' + ':true';
+  const opt = `{${forceOpt}}`;
+  const imp = "import {rm} from 'node:fs/promises';";
+  const ns = "import fs from 'node:fs';";
+  const click = `page.click('#go',${opt})`;
+  const invoke = `rm('#go',${opt})`;
+  const use = `${invoke};`;
+  const real = `await rm('tmp',${opt});`;
+  const nodeCall = `fs.promises.${use}`;
+  const pair = '(s,o)=>page.click(s,o)';
+  const loader = "const {rm}=require('node:fs/promises');";
+
+  // Covers all 6 Audit 62 failures with 2-arg calls, full A-D controls, Strategy 64 §2 comparisons,
+  // and Note 63 §4 unrelated-property control.
+  const cases = [
+    // A · direct option property only
+    ['A-clean', 'mjs', [ns, `fs.rmSync(path.join(dir,'x'),{recursive:true,${forceOpt}});`], []],
+    ['A-first', 'mjs', [ns, `fs.rmSync(getPath(${opt}),${opt});`], [2]],
+    ['A-callback', 'mjs', [ns, `fs.rm('tmp',${opt},()=>${click});`], [2]],
+    ['A-nested', 'mjs', [ns, `fs.rmSync('tmp',{${forceOpt},extra:${opt}});`], [2]],
+    ['A-utf', 'mjs', [ns, '/* ' + '\u{1F601}'.repeat(30) + ` */ fs.rmSync('tmp',${opt});`, click], [3]],
+    ['A-value', 'mjs', [ns, `fs.rmSync('tmp',{${forceOpt} && enabled});`], [2]],
+    ['A-third', 'mjs', [ns, "fs.rm('tmp',{},()=>{", click, '});'], [3]],
+    // K1 · B-result vs B-alias comparison & TS param patterns
+    ['B-obj', 'mts', [imp, 'function act({rm}: {rm: Click}) {', use, '}', real], [3]],
+    ['B-tuple', 'mts', [imp, 'function act([rm]: [Click]) {', use, '}', real], [3]],
+    ['B-nested', 'mts', [imp, 'function act({ui:{go:rm}}: {ui:{go: Click}}) {', use, '}', real], [3]],
+    ['B-result', 'mts', [imp, 'function act({rm}: {rm: Click}): {done:boolean} {', use, 'return {done:true}; }', real], [3]],
+    ['B-alias', 'mts', [imp, 'type Result={done:boolean};', 'function act({rm}: {rm: Click}): Result {', use, 'return {done:true}; }', real], [4]],
+    ['B-clean', 'mts', [imp, 'async function act({page}: {page: Page}) {', real, '}'], []],
+    // K1 · C-await vs C-inline, C-single vs C-braced, and C-in
+    ['C-and', 'mjs', [imp, 'const act = rm => ready', `&& ${use}`, real], [3]],
+    ['C-inline', 'mjs', [imp, `const act = async (rm) => await ${use}`, real], [2]],
+    ['C-await', 'mjs', [imp, 'const act = async (rm) => await', use, real], [3]],
+    ['C-ternary', 'mjs', [imp, 'const act = rm => ready ? ', `${invoke} : null;`, real], [3]],
+    ['C-loop', 'mjs', [imp, 'for (const rm of actions) {', use, '}', real], [3]],
+    ['C-braced', 'mjs', [imp, 'for (const rm of actions) {', '  if (ready)', `    ${use}`, '}', real], [4]],
+    ['C-single', 'mjs', [imp, 'for (const rm of actions)', '  if (ready)', `    ${use}`, real], [4]],
+    ['C-in', 'mjs', [imp, 'for (let rm in actions) {', 'rm=actions[rm];', use, '}', real], [4]],
+    ['C-async', 'mjs', [imp, 'for await (const rm of actions) {', use, '}', real], [3]],
+    // K2 · D-import (default & aliased require) vs D-real, D-indexed vs D-key vs unrelated property, D-cjsExpr
+    ['D-real', 'cjs', [loader, use], []],
+    ['D-local', 'cjs', ['function act(require){', loader, use, '}', `act(()=>({rm:${pair}}));`], [3]],
+    ['D-scope', 'cjs', ['function cleanup(){', loader, use, '}', 'function act(rm){', use, '}'], [6]],
+    ['D-import', 'mjs', ["import require from './ui.mjs';", loader, use], [3]],
+    ['D-import-alias', 'mjs', ["import {load as require} from './ui.mjs';", loader, use], [3]],
+    ['D-dot', 'mjs', [ns, "const keys=['rm'];", `fs.promises.rm=${pair};`, nodeCall], [4]],
+    ['D-keys', 'mjs', [ns, "const keys=['rm'];", `fs['promises']['rm']=${pair};`, nodeCall], [4]],
+    ['D-mixed', 'mjs', [ns, "const keys=['rm'];", `fs.promises['rm']=${pair};`, nodeCall], [4]],
+    ['D-indexed', 'mjs', [ns, "const keys=['rm'];", `fs.promises[keys[0]]=${pair};`, nodeCall], [4]],
+    ['D-key', 'mjs', [ns, "const key='rm';", `fs.promises[key]=${pair};`, nodeCall], [4]],
+    ['D-unrelated-prop', 'mjs', [ns, "fs.promises['unlink']=()=>{};", `await fs.promises.rm('tmp',${opt});`], []],
+    ['D-helper', 'mjs', [ns, `Reflect.set(fs['promises'],'rm',${pair});`, nodeCall], [3]],
+    ['D-cjsExpr', 'cjs', [`const fs=require('node:fs') && {rm:${pair}};`, `fs.${use}`], [2]],
+    ['D-cjsPure', 'cjs', ["const fs=require('node:fs');", `fs.rmSync('tmp',${opt});`], []],
+  ];
+
+  try {
+    fs.mkdirSync(path.join(dir, 'tests'), { recursive: true });
+    for (const [name, ext, lines, want] of cases) {
+      const file = path.join(dir, 'tests', `case.spec.${ext}`);
+      const src = lines.join('\n');
+      fs.writeFileSync(file, src, 'utf8');
+      try {
+        if (ext === 'mts') {
+          if (typeof nodeModule.stripTypeScriptTypes === 'function') {
+            const stripped = nodeModule.stripTypeScriptTypes(src);
+            const syn = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: stripped, encoding: 'utf8' });
+            assert.equal(syn.status, 0, `${name} (.mts) syntax check failed: ${syn.stderr}`);
+          }
+        } else {
+          const syn = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+          assert.equal(syn.status, 0, `${name} (.${ext}) syntax check failed: ${syn.stderr}`);
+        }
+
+        const hits = scanForbidden(dir);
+        assert.equal(hits.suppressed, 0, `${name}: unexpected suppressed count`);
+        assert.deepEqual(
+          hits.map((h) => Number(h.split(':')[1])),
+          want,
+          `${name}: expected lines ${JSON.stringify(want)}, got ${JSON.stringify(hits)}`,
+        );
+
+        const cli = spawnSync(process.execPath, [cliScript, '--cwd', dir, '--fail-fast', '--check-forbidden'], {
+          encoding: 'utf8',
+        });
+        assert.equal(cli.stderr.includes('RangeError'), false, `${name}: CLI threw RangeError: ${cli.stderr}`);
+        assert.equal(cli.status, want.length > 0 ? 1 : 0, `${name}: unexpected CLI exit ${cli.status}: ${cli.stdout}`);
+        for (let i = 0; i < want.length; i++) {
+          const msg = `tests/case.spec.${ext}:${want[i]}: [force-interaction] ${lines[want[i] - 1].trim()}`;
+          assert.equal(hits[i], msg, `${name}: API hit mismatch`);
+          assert.ok(cli.stdout.includes(msg), `${name}: CLI stdout missing "${msg}"`);
+        }
+      } finally {
+        if (fs.existsSync(file)) fs.unlinkSync(file);
+      }
+    }
+
+    // K3 runtime proof: C-await executes mock click (`#go true`) while API & CLI reject line 3
+    const proofDir = makeTmpDir('b5-proof64-');
+    const proofFile = path.join(proofDir, 'act.spec.mjs');
+    try {
+      const proofSrc = [
+        imp,
+        'const act = async (rm) => await',
+        `  ${use}`,
+        'const page = {click(selector, options){console.log(selector, options.force)}};',
+        'await act(page.click.bind(page));',
+      ].join('\n');
+      fs.writeFileSync(proofFile, proofSrc, 'utf8');
+      const expectedMsg = `act.spec.mjs:3: [force-interaction] ${use}`;
+      const apiHits = scanForbidden(proofDir);
+      assert.deepEqual([...apiHits], [expectedMsg]);
+      assert.equal(apiHits.suppressed, 0);
+      const cliProof = spawnSync(process.execPath, [cliScript, '--cwd', proofDir, '--fail-fast', '--check-forbidden'], {
+        encoding: 'utf8',
+      });
+      assert.equal(cliProof.status, 1);
+      assert.ok(cliProof.stdout.includes(expectedMsg));
+      const runProof = spawnSync(process.execPath, [proofFile], { encoding: 'utf8' });
+      assert.equal(runProof.status, 0);
+      assert.equal(runProof.stdout.trim(), '#go true');
+    } finally {
+      fs.rmSync(proofDir, { recursive: true, force: true });
+    }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
